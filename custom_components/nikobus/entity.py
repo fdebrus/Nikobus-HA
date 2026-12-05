@@ -37,6 +37,21 @@ def command_error(err: Exception) -> HomeAssistantError:
     )
 
 
+def hub_device_fields() -> dict[str, Any]:
+    """The fields of the Nikobus bridge (hub) device.
+
+    As a dictionary, for the device registry: a ``DeviceInfo`` is no
+    mapping from Home Assistant 2026.12 on, and unpacking one stops
+    working in 2027.12.
+    """
+    return {
+        "identifiers": {(DOMAIN, HUB_IDENTIFIER)},
+        "name": "Nikobus Bridge",
+        "manufacturer": BRAND,
+        "model": "PC-Link Bridge",
+    }
+
+
 def hub_device_info() -> dr.DeviceInfo:
     """DeviceInfo for the Nikobus bridge (hub).
 
@@ -46,12 +61,7 @@ def hub_device_info() -> dr.DeviceInfo:
     Shared by the button and sensor platforms and the hub registration
     in ``__init__`` so they can't drift.
     """
-    return dr.DeviceInfo(
-        identifiers={(DOMAIN, HUB_IDENTIFIER)},
-        name="Nikobus Bridge",
-        manufacturer=BRAND,
-        model="PC-Link Bridge",
-    )
+    return dr.DeviceInfo(**hub_device_fields())
 
 
 class NikobusEntity(CoordinatorEntity[NikobusDataCoordinator]):
@@ -85,12 +95,13 @@ class NikobusEntity(CoordinatorEntity[NikobusDataCoordinator]):
         self._device_model = model
 
         # Group every channel of a module under one physical device.
-        device_info = dr.DeviceInfo(
-            identifiers={(DOMAIN, device_identifier or self._address)},
-            name=self._device_name,
-            manufacturer=BRAND,
-            model=self._device_model,
-        )
+        # Gathered first: a DeviceInfo takes no field by key from Home Assistant 2026.12 on.
+        device_fields: dict[str, Any] = {
+            "identifiers": {(DOMAIN, device_identifier or self._address)},
+            "name": self._device_name,
+            "manufacturer": BRAND,
+            "model": self._device_model,
+        }
         #: Identifier of the parent device (category / plate), if any.
         self._via_device = via_device
         if via_device is not None:
@@ -102,8 +113,8 @@ class NikobusEntity(CoordinatorEntity[NikobusDataCoordinator]):
                 via_device,
             )
             if parent_id is not None:
-                device_info["via_device_id"] = parent_id
-        self._attr_device_info = device_info
+                device_fields["via_device_id"] = parent_id
+        self._attr_device_info = dr.DeviceInfo(**device_fields)
 
         #: Last ``(available, render_state)`` actually written, for diffing.
         self._last_render: tuple[bool, Any] | None = None

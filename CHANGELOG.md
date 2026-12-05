@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.31.8
+
+- **No deprecation warning on Home Assistant 2026.12.** From 2026.12 a device's info is no longer a dictionary, and using it as one logs "This will stop working in Home Assistant 2027.12". The integration did so in two places: it unpacked the bridge's device info into the device registry, and it set an entity's parent device by key. Both now gather the fields in a dictionary first and make the device info from it, which works on every supported Home Assistant. Reported from a 2026.12.0 installation (2026-12-05); nothing changes in what is registered.
+
 ## 3.31.7
 
 **Requires `nikobus-connect` 0.57.10.**
