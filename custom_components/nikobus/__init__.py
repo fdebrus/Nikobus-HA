@@ -42,7 +42,7 @@ from .const import (
     PROGRAMMING_CHANGE_CHECK_INTERVAL_S,
 )
 from .coordinator import NikobusConfigEntry, NikobusDataCoordinator
-from .entity import hub_device_info
+from .entity import hub_device_fields
 from .exceptions import NikobusConnectionError, NikobusDataError, NikobusError
 from .nkbdevices import parent_device_id
 from .nkbsnapshot import (
@@ -796,7 +796,7 @@ def _register_hub_device(hass: HomeAssistant, entry: NikobusConfigEntry) -> None
     """Register the Nikobus bridge (hub) as a device."""
     device_registry = dr.async_get(hass)
     device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id, **hub_device_info()
+        config_entry_id=entry.entry_id, **hub_device_fields()
     )
     _register_category_devices(hass, entry)
 
