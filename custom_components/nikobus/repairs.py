@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     BUTTON_LEGACY_KEEP_KEY,
+    ISSUE_LED_KEYS_WITHOUT_LEDS,
     ISSUE_LEGACY_UNDECODED_BUTTONS,
     LEGACY_BUTTON_STATUSES,
 )
@@ -68,6 +69,32 @@ class NoButtonsConfiguredRepairFlow(RepairsFlow):
             _run_inventory_logged(coordinator),
             "nikobus_repair_pc_link_inventory",
         )
+        return self.async_create_entry(title="", data={})
+
+
+class LedKeysWithoutLedsRepairFlow(RepairsFlow):
+    """Offer to drop the LED keys that sit on a plate without LEDs."""
+
+    def __init__(self, entry_id: str) -> None:
+        """Store the entry that owns this issue."""
+        self._entry_id = entry_id
+
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        """Show a confirm dialog."""
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        """Drop those keys on confirmation: the channels are then written directly."""
+        if user_input is None:
+            return self.async_show_form(step_id="confirm", data_schema=None)
+        coordinator = _coordinator(self.hass, self._entry_id)
+        if coordinator is None:
+            return self.async_abort(reason="not_loaded")
+        await coordinator.async_clear_led_keys_without_leds()
         return self.async_create_entry(title="", data={})
 
 
@@ -263,6 +290,8 @@ async def async_create_fix_flow(
 ) -> RepairsFlow:
     """Return the appropriate repair flow for the given issue id."""
     entry_id = (data or {}).get("entry_id", "")
+    if issue_id.startswith(ISSUE_LED_KEYS_WITHOUT_LEDS):
+        return LedKeysWithoutLedsRepairFlow(entry_id)
     if issue_id.startswith(ISSUE_LEGACY_UNDECODED_BUTTONS):
         addresses = (data or {}).get("addresses") or []
         return LegacyUndecodedButtonsRepairFlow(entry_id, addresses)

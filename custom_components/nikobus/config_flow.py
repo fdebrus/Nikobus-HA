@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     FileSelector,
     FileSelectorConfig,
     NumberSelector,
@@ -533,6 +534,8 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
         self._options: dict[str, Any] = {}
         self._edit_module_address: str | None = None
         self._edit_channel_index: int | None = None
+        #: The plates without LEDs the keys last entered sit on; empty when none.
+        self._led_hint_plates = ""
         # Scene-editor working copy (mutated across steps, persisted on save).
         self._scene_work: dict[str, Any] | None = None
         self._scene_is_new: bool = False
@@ -907,6 +910,7 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
             if selected and selected != "done":
                 try:
                     self._edit_channel_index = int(selected)
+                    self._led_hint_plates = ""
                 except ValueError:
                     return await self.async_step_edit_module()
                 return await self.async_step_edit_channel()
@@ -1005,6 +1009,15 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
                         )
                         errors["base"] = "led_key_drives_other_outputs"
                         break
+                # A key no LED can follow keeps nothing in step: say so once.
+                on_plates_without_leds = sorted(
+                    plate
+                    for key in {led_on, led_off} - {""}
+                    if (plate := coordinator.led_key_without_led(key, address, idx))
+                )
+                self._led_hint_plates = ", ".join(on_plates_without_leds)
+                if on_plates_without_leds and not errors and not user_input.get("keep_led_keys"):
+                    errors["base"] = "led_key_plate_has_no_leds"
             if not errors:
                 entity_type = user_input.get("entity_type")
                 if entity_type and entity_type != "default":
@@ -1032,8 +1045,10 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
                     )
 
                 await coordinator.async_on_module_save()
+                coordinator.refresh_repair_issues()
                 # Return to the module step so the user can edit another
                 # channel or finish.
+                self._led_hint_plates = ""
                 self._edit_channel_index = None
                 return await self.async_step_edit_module()
 
@@ -1075,6 +1090,8 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
                 default=channel.get("led_off") or "",
             ): TextSelector(TextSelectorConfig()),
         }
+        if self._led_hint_plates:
+            schema_dict[vol.Optional("keep_led_keys", default=False)] = BooleanSelector()
 
         if module_type == "roller_module":
             # Show what the cover actually uses: the stored value, or the

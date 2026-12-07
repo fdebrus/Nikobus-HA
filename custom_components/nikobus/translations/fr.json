@@ -126,7 +126,11 @@
           "led_off": "Touche LED éteinte (adresse bus 6-hex, optionnel)",
           "operation_time_up": "Temps de course à l'ouverture (secondes)",
           "operation_time_down": "Temps de course à la fermeture (secondes)",
-          "end_stop_margin": "Marge de fin de course (secondes)"
+          "end_stop_margin": "Marge de fin de course (secondes)",
+          "keep_led_keys": "Utiliser cette touche quand même"
+        },
+        "data_description": {
+          "keep_led_keys": "Le type du bouton indique qu'il n'a pas de LED de feedback. Ne cochez que si vous savez qu'il en a, ou si vous voulez l'appui pour une autre raison."
         }
       },
       "upload_nkb": {
@@ -205,7 +209,8 @@
       "invalid_hex_address": "L'adresse de la LED doit comporter exactement 6 caractères hexadécimaux (ou être vide).",
       "invalid_scene_state": "État invalide pour ce type de module ('on'/'off', 'open'/'close'/'stop', ou 0-255 pour un variateur).",
       "invalid_scene_channel": "Numéro de canal hors limites pour ce module.",
-      "led_key_drives_other_outputs": "Cette touche pilote aussi d'autres sorties : la presser depuis Home Assistant les commuterait aussi. Utilisez une touche liée à cette seule sortie, ou laissez le champ vide."
+      "led_key_drives_other_outputs": "Cette touche pilote aussi d'autres sorties : la presser depuis Home Assistant les commuterait aussi. Utilisez une touche liée à cette seule sortie, ou laissez le champ vide.",
+      "led_key_plate_has_no_leds": "La touche saisie se trouve sur un bouton qui, d'après son type dans l'inventaire, n'a pas de LED de feedback, et aucune autre touche qui pilote cette sortie ne se trouve sur un bouton qui en a. Commuter par cette touche ne tient aucune LED à jour, et coûte une lecture, une attente et une autre lecture à chaque commande. Videz le champ pour écrire la sortie directement, ou cochez **Utiliser cette touche quand même** ci-dessous et validez à nouveau."
     }
   },
   "entity": {
@@ -345,6 +350,20 @@
     "module_type_mismatch": {
       "title": "Le module Nikobus {description} ({address}) n'est pas un {module_type}",
       "description": "Le module répond à sa requête d'état comme un {family}, mais l'inventaire l'enregistre comme {module_type}. Ses entités et le décodage de ses liaisons suivent le type enregistré et peuvent donc être faux. Lancez **1. Charger l'aperçu du projet** pour rafraîchir l'inventaire ; si le type reste faux, corrigez-le dans *Personnaliser un module*."
+    },
+    "led_keys_without_leds": {
+      "title": "Touches LED sur des boutons sans LED",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Retirer les touches LED placées sur des boutons sans LED",
+            "description": "{count} canal(aux) sont commutés par l'appui d'une touche LED qu'aucune LED ne peut suivre : la touche est sur un bouton qui, d'après son type dans l'inventaire, n'a pas de LED de feedback, et aucune autre touche pilotant la même sortie n'est sur un bouton qui en a :\n\n{channels}\n\n**Pourquoi c'est important :** une sortie est commutée par sa touche LED pour que la LED de la touche suive Home Assistant. Ici rien ne suit, et chaque commande coûte une lecture, un appui, une attente et une autre lecture, avec un repli si l'appui est manqué.\n\n**Que faire :**\n\n1. Appuyez sur **Valider** pour retirer ces touches. Ces canaux sont alors écrits directement dans leur module.\n2. Ou laissez ceci ouvert et vérifiez un canal vous-même sous *Configurer → Personnaliser un module* : vous pouvez y garder une touche en cochant **Utiliser cette touche quand même**.\n\n**Ensuite :** les canaux commutent comme avant, un peu plus vite, et cette réparation disparaît. Si un bouton listé ici a bien des LED, merci de signaler son type pour corriger la liste."
+          }
+        },
+        "abort": {
+          "not_loaded": "L'intégration Nikobus n'est pas chargée. Rechargez l'intégration et réessayez."
+        }
+      }
     }
   },
   "exceptions": {

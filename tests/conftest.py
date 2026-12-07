@@ -474,6 +474,7 @@ _mod(
     NumberSelector=lambda *a, **k: None,
     NumberSelectorConfig=lambda *a, **k: None,
     NumberSelectorMode=type("NumberSelectorMode", (), {"BOX": "box", "SLIDER": "slider"}),
+    BooleanSelector=lambda *a, **k: None,
     TextSelector=lambda *a, **k: None,
     TextSelectorConfig=lambda *a, **k: None,
     FileSelector=lambda *a, **k: None,

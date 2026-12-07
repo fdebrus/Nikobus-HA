@@ -400,6 +400,8 @@ class TestEditChannelRefusesASharedLedKey(unittest.TestCase):
             }
         }
         coordinator.async_on_module_save = AsyncMock()
+        # These keys sit on no plate without LEDs: that hint is tested on its own.
+        coordinator.led_key_without_led.return_value = None
         flow.config_entry = entry
         flow.hass = MagicMock()
         flow._edit_module_address = "C9A5"

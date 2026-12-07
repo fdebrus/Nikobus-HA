@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.31.9
+
+**Requires `nikobus-connect` 0.57.11.**
+
+- **A hint for an LED key no LED can follow.** A channel with an LED key is switched by pressing that key, so that the Feedback Module keeps the LEDs in step; it costs a read, a press, a wait and a second read for every command. That is wasted where no LED follows: the key sits on a plate without feedback LEDs, and no other key driving the same output sits on a plate that has them. *Customize a module* now says so when such a key is entered, and keeps it only when **Use this key anyway** is ticked.
+- **A repair lists the channels already set up that way**, and removes those keys in one step; the channels are then written directly to their module. Asked for after a report from an installation where a 05-060, a two-key plate without LEDs, was the LED key of a hall light (2026-12-07): with the key removed the light switched correctly by set-output, four times on and off.
+- Which plates have feedback LEDs comes from the library, by the names the PC-Link gives the types: 05-061, 05-060-02, 05-064-02 and 05-078-02 have them; 05-060, 05-064, 4*-078, 4*-082 and 4*-084 do not. A key on a plate of another type, the 05-09x with IR receiver among them, or on a plate that is not in the inventory, is left alone. Not checked on a plate of each type: a key can always be kept.
+
 ## 3.31.8
 
 - **No deprecation warning on Home Assistant 2026.12.** From 2026.12 a device's info is no longer a dictionary, and using it as one logs "This will stop working in Home Assistant 2027.12". The integration did so in two places: it unpacked the bridge's device info into the device registry, and it set an entity's parent device by key. Both now gather the fields in a dictionary first and make the device info from it, which works on every supported Home Assistant. Reported from a 2026.12.0 installation (2026-12-05); nothing changes in what is registered.

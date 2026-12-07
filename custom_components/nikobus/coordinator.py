@@ -29,6 +29,8 @@ from nikobus_connect.discovery import (
     NikobusDiscovery,
     find_module,
     find_operation_point,
+    plate_has_feedback_leds,
+    plate_key_position,
 )
 from nikobus_connect.discovery.store import steady_groups
 from nikobus_connect.exceptions import (
@@ -65,6 +67,7 @@ from .const import (
     FEEDBACK_PORT_ANSWERS_THRESHOLD,
     FEEDBACK_SAFETY_POLL_S,
     ISSUE_FEEDBACK_MODULE_PORT,
+    ISSUE_LED_KEYS_WITHOUT_LEDS,
     ISSUE_MODULE_CRC_MISMATCH,
     ISSUE_MODULE_EEPROM_ERROR,
     ISSUE_MODULE_NOT_ANSWERING,
@@ -285,6 +288,7 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
 
     def refresh_repair_issues(self) -> None:
         """Create / clear repair issues based on the current configuration."""
+        self._refresh_led_key_issue()
         has_buttons = bool(
             self.dict_button_data.get("nikobus_button")
         )
@@ -300,6 +304,30 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
             is_fixable=True,
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_NO_BUTTONS_CONFIGURED,
+            data={"entry_id": self.config_entry.entry_id},
+        )
+
+    def _refresh_led_key_issue(self) -> None:
+        """Repair issue for channels switched through a key on a plate without LEDs."""
+        issue_id = f"{ISSUE_LED_KEYS_WITHOUT_LEDS}_{self.config_entry.entry_id}"
+        found = self.led_keys_without_leds()
+        if not found:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_LED_KEYS_WITHOUT_LEDS,
+            translation_placeholders={
+                "count": str(len(found)),
+                "channels": "\n".join(
+                    f"- {module} channel {channel}: key {key}, on plate {plate}"
+                    for module, channel, key, plate in found
+                ),
+            },
             data={"entry_id": self.config_entry.entry_id},
         )
 
@@ -1830,6 +1858,70 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
                         if others:
                             conflicts.append((str(address).upper(), index, str(key).upper(), others))
         return conflicts
+
+    def led_key_without_led(self, key: str, module_address: str, channel: int) -> str | None:
+        """The plate an LED key sits on, when no LED can follow a press of it.
+
+        An output is switched through its LED key so that the Feedback
+        Module keeps the LEDs in step, on every plate whose key drives
+        the output. Nothing follows when the key's own plate has no
+        feedback LEDs by its type and no other key driving the output
+        sits on a plate that has them, or on a wall plate whose type
+        does not say. ``None`` otherwise, and for a key that is not in
+        the inventory.
+        """
+        buttons = self.dict_button_data.get("nikobus_button") or {}
+        hit = find_operation_point(self.dict_button_data, key.upper())
+        if hit is None or plate_has_feedback_leds(buttons.get(hit[0])) is not False:
+            return None
+        for driver in self.get_controlled_by(module_address, channel):
+            entry = buttons.get(driver.get("wall_button_address"))
+            leds = plate_has_feedback_leds(entry)
+            is_wall_plate = plate_key_position(entry, driver.get("wall_button_key")) is not None
+            if leds or (leds is None and is_wall_plate):
+                return None
+        return str(hit[0]).upper()
+
+    def led_keys_without_leds(self) -> list[tuple[str, int, str, str]]:
+        """LED keys no LED can follow: ``(module, channel, key, plate)``.
+
+        Pressing such a key costs a read before, a wait and a read after,
+        and keeps no LED in step.
+        """
+        found: list[tuple[str, int, str, str]] = []
+        for module_type, modules in (self.dict_module_data or {}).items():
+            if module_type not in MODULE_TYPES or not isinstance(modules, dict):
+                continue
+            for address, entry in modules.items():
+                channels = entry.get("channels") if isinstance(entry, dict) else None
+                if not isinstance(channels, list):
+                    continue
+                for index, channel in enumerate(channels, start=1):
+                    if not isinstance(channel, dict):
+                        continue
+                    for key in sorted({str(k).upper() for k in (channel.get("led_on"), channel.get("led_off")) if k}):
+                        if plate := self.led_key_without_led(key, str(address), index):
+                            found.append((str(address).upper(), index, key, plate))
+        return found
+
+    async def async_clear_led_keys_without_leds(self) -> int:
+        """Drop the LED keys no LED can follow. Returns how many channels changed."""
+        modules = self.module_storage.data.get("nikobus_module") or {}
+        changed = 0
+        for address, channel_number, key, _plate in self.led_keys_without_leds():
+            entry = modules.get(address)
+            channels = entry.get("channels") if isinstance(entry, dict) else None
+            if not isinstance(channels, list) or channel_number > len(channels):
+                continue
+            channel = channels[channel_number - 1]
+            fields = [f for f in ("led_on", "led_off") if str(channel.get(f) or "").upper() == key]
+            for field in fields:
+                del channel[field]
+            changed += bool(fields)
+        if changed:
+            await self.async_on_module_save()
+        self.refresh_repair_issues()
+        return changed
 
     def outputs_driven_besides(self, key: str, module_address: str, channel: int) -> list[tuple[str, int]]:
         """Outputs a key's links drive other than ``module_address`` / ``channel``."""
