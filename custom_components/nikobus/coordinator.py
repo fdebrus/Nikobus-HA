@@ -30,7 +30,6 @@ from nikobus_connect.discovery import (
     find_module,
     find_operation_point,
     plate_has_feedback_leds,
-    plate_key_position,
 )
 from nikobus_connect.discovery.store import steady_groups
 from nikobus_connect.exceptions import (
@@ -1859,31 +1858,23 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
                             conflicts.append((str(address).upper(), index, str(key).upper(), others))
         return conflicts
 
-    def led_key_without_led(self, key: str, module_address: str, channel: int) -> str | None:
-        """The plate an LED key sits on, when no LED can follow a press of it.
+    def led_key_without_led(self, key: str) -> str | None:
+        """The plate an LED key sits on, when that plate has no feedback LEDs by its type.
 
-        An output is switched through its LED key so that the Feedback
-        Module keeps the LEDs in step, on every plate whose key drives
-        the output. Nothing follows when the key's own plate has no
-        feedback LEDs by its type and no other key driving the output
-        sits on a plate that has them, or on a wall plate whose type
-        does not say. ``None`` otherwise, and for a key that is not in
-        the inventory.
+        A plate watches the bus for the address of its own key and
+        updates its LED when it appears: a press of a key reaches the
+        LED of that key's plate and no other. On a plate without LEDs
+        nothing follows. ``None`` for a plate that has LEDs or whose
+        type does not say, and for a key that is not in the inventory.
         """
-        buttons = self.dict_button_data.get("nikobus_button") or {}
         hit = find_operation_point(self.dict_button_data, key.upper())
-        if hit is None or plate_has_feedback_leds(buttons.get(hit[0])) is not False:
+        if hit is None:
             return None
-        for driver in self.get_controlled_by(module_address, channel):
-            entry = buttons.get(driver.get("wall_button_address"))
-            leds = plate_has_feedback_leds(entry)
-            is_wall_plate = plate_key_position(entry, driver.get("wall_button_key")) is not None
-            if leds or (leds is None and is_wall_plate):
-                return None
-        return str(hit[0]).upper()
+        entry = (self.dict_button_data.get("nikobus_button") or {}).get(hit[0])
+        return str(hit[0]).upper() if plate_has_feedback_leds(entry) is False else None
 
     def led_keys_without_leds(self) -> list[tuple[str, int, str, str]]:
-        """LED keys no LED can follow: ``(module, channel, key, plate)``.
+        """LED keys on a plate without feedback LEDs: ``(module, channel, key, plate)``.
 
         Pressing such a key costs a read before, a wait and a read after,
         and keeps no LED in step.
@@ -1901,7 +1892,7 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
                     if not isinstance(channel, dict) or channel.get("led_keys_kept"):
                         continue
                     for key in sorted({str(k).upper() for k in (channel.get("led_on"), channel.get("led_off")) if k}):
-                        if plate := self.led_key_without_led(key, str(address), index):
+                        if plate := self.led_key_without_led(key):
                             found.append((str(address).upper(), index, key, plate))
         return found
 

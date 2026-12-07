@@ -1,9 +1,8 @@
 """An LED key on a plate that has no feedback LEDs.
 
-An output is switched through its LED key so that the Feedback Module
-keeps the LEDs in step, on every plate whose key drives the output. A
-key no LED can follow is one on a plate without LEDs, on an output no
-plate with LEDs drives.
+An output is switched through its LED key so that the key's LED
+follows. A plate updates its LED when the address of its own key
+appears on the bus, so a key on a plate without LEDs keeps none in step.
 
 A plate's entry here is the one the library writes for an inventoried
 device, so its type is the store's own; which types have LEDs is the
@@ -65,17 +64,7 @@ def _coordinator(channels: list[dict[str, Any]]) -> tuple[NikobusDataCoordinator
     coord.module_storage.data = {"nikobus_module": {"C7C1": {"module_type": "switch_module", "channels": channels}}}
     coord.dict_module_data = {"switch_module": coord.module_storage.data["nikobus_module"]}
     coord.async_on_module_save = AsyncMock()
-    coord._controlled_by_index = None
     return coord, plain_key, led_key
-
-
-def _link(coord: NikobusDataCoordinator, plate: str, channel: int) -> None:
-    """Key 1A of a plate drives a channel of C7C1, as a link read from the module files it."""
-    point = coord.dict_button_data["nikobus_button"][plate]["operation_points"]["1A"]
-    point.setdefault("linked_modules", []).append(
-        {"module_address": "C7C1", "outputs": [{"channel": channel, "mode": "M05 (Impulse)"}]}
-    )
-    coord._controlled_by_index = None
 
 
 def test_a_key_on_a_plate_without_leds_is_found_and_one_on_a_plate_with_leds_is_not() -> None:
@@ -83,22 +72,10 @@ def test_a_key_on_a_plate_without_leds_is_found_and_one_on_a_plate_with_leds_is_
     channels = coord.module_storage.data["nikobus_module"]["C7C1"]["channels"]
     channels[0].update(led_on=plain_key.lower(), led_off=plain_key)
     channels[1].update(led_on=led_key)
-    _link(coord, PLAIN, 1)
-    _link(coord, WITH_LEDS, 2)
-    assert coord.led_key_without_led(plain_key, "C7C1", 1) == PLAIN
-    assert coord.led_key_without_led(led_key, "C7C1", 2) is None
-    assert coord.led_key_without_led("FFFFFF", "C7C1", 1) is None
+    assert coord.led_key_without_led(plain_key) == PLAIN
+    assert coord.led_key_without_led(led_key) is None
+    assert coord.led_key_without_led("FFFFFF") is None
     assert coord.led_keys_without_leds() == [("C7C1", 1, plain_key, PLAIN)]
-
-
-def test_a_key_without_leds_is_left_alone_when_a_plate_with_leds_drives_the_same_output() -> None:
-    """The press keeps that other plate's LED in step, which a set-output would not."""
-    coord, plain_key, _ = _coordinator([{}])
-    coord.module_storage.data["nikobus_module"]["C7C1"]["channels"][0]["led_on"] = plain_key
-    _link(coord, PLAIN, 1)
-    assert coord.led_keys_without_leds() == [("C7C1", 1, plain_key, PLAIN)]
-    _link(coord, WITH_LEDS, 1)
-    assert coord.led_keys_without_leds() == []
 
 
 def test_the_repair_names_the_channels_and_goes_when_none_is_left() -> None:
@@ -147,7 +124,7 @@ def _form(coordinator_channel: dict[str, Any]) -> tuple[NikobusOptionsFlow, Any]
     }
     coordinator.async_on_module_save = AsyncMock()
     coordinator.outputs_driven_besides.return_value = []
-    coordinator.led_key_without_led.side_effect = lambda key, module, channel: PLAIN if key == "81548E" else None
+    coordinator.led_key_without_led.side_effect = lambda key: PLAIN if key == "81548E" else None
     flow.config_entry = entry
     flow.hass = MagicMock()
     flow._edit_module_address = "C7C1"

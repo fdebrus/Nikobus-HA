@@ -1010,11 +1010,11 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
                         )
                         errors["base"] = "led_key_drives_other_outputs"
                         break
-                # A key no LED can follow keeps nothing in step: say so once.
+                # A key on a plate without LEDs keeps no LED in step: say so once.
                 on_plates_without_leds = sorted(
                     plate
                     for key in {led_on, led_off} - {""}
-                    if (plate := coordinator.led_key_without_led(key, address, idx))
+                    if (plate := coordinator.led_key_without_led(key))
                 )
                 self._led_hint_plates = ", ".join(on_plates_without_leds)
                 if on_plates_without_leds and not errors and not user_input.get("keep_led_keys"):
