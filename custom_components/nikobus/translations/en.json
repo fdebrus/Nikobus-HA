@@ -199,6 +199,20 @@
     "module_type_mismatch": {
       "title": "Nikobus module {description} ({address}) is not a {module_type}",
       "description": "The module answers its status query as a {family}, but the inventory stores it as a {module_type}. Its entities and its link decoding follow the stored type, so they may be wrong. Run **1. Load Project Overview** to refresh the inventory; if the type stays wrong, correct it under *Customize a module*."
+    },
+    "led_keys_without_leds": {
+      "title": "LED keys on plates without LEDs",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove LED keys that sit on plates without LEDs",
+            "description": "{count} channel(s) are switched by pressing an LED key that sits on a plate which, by its type in the inventory, has no feedback LEDs:\n\n{channels}\n\n**Why it matters:** an output is switched through its LED key so that the key's LED follows Home Assistant. A plate's LED follows the telegrams of its own key only, so on a plate without LEDs nothing follows, and every command costs a read, a press, a wait and another read, with a fallback if the press is missed.\n\n**What to do:**\n\n1. Press **Submit** to remove these keys. Those channels are then written directly to their module.\n2. Or leave this open and check a channel yourself under *Configure → Customize a module*: there you can keep a key by ticking **Use this key anyway**.\n\n**Afterwards:** the channels switch as before, a little faster, and this repair disappears. If a plate listed here does have LEDs, please report its type so the list can be corrected."
+          }
+        },
+        "abort": {
+          "not_loaded": "The Nikobus integration is not loaded. Please reload the integration and try again."
+        }
+      }
     }
   },
   "exceptions": {
@@ -283,7 +297,8 @@
       "nkb_parse_failed": "Could not read the .nkb file. See the Home Assistant logs.",
       "invalid_scene_state": "Invalid state for this module type ('on'/'off', 'open'/'close'/'stop', or 0-255 for dimmers).",
       "invalid_scene_channel": "Channel number is out of range for this module.",
-      "led_key_drives_other_outputs": "This key also drives other outputs: pressing it from Home Assistant would switch them too. Use a key linked to this output only, or leave the field empty."
+      "led_key_drives_other_outputs": "This key also drives other outputs: pressing it from Home Assistant would switch them too. Use a key linked to this output only, or leave the field empty.",
+      "led_key_plate_has_no_leds": "The key you entered sits on a plate that, by its type in the inventory, has no feedback LEDs. A plate's LED follows the telegrams of its own key, so switching through this one keeps no LED in step, and costs a read, a wait and another read for every command. Empty the field to write the output directly, or tick **Use this key anyway** below and submit again."
     },
     "step": {
       "hardware": {
@@ -348,7 +363,11 @@
           "led_off": "LED-off key (6-hex bus address, optional)",
           "operation_time_up": "Travel time up (seconds)",
           "operation_time_down": "Travel time down (seconds)",
-          "end_stop_margin": "End-stop margin (seconds)"
+          "end_stop_margin": "End-stop margin (seconds)",
+          "keep_led_keys": "Use this key anyway"
+        },
+        "data_description": {
+          "keep_led_keys": "The plate's type says it has no feedback LEDs. Tick this only if you know the plate does have them, or want the press for another reason."
         }
       },
       "upload_nkb": {

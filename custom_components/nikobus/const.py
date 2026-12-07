@@ -194,6 +194,8 @@ CONF_NKB_IMPORT_OVERWRITE: Final[str] = "nkb_import_overwrite"
 # Repair issues
 # =============================================================================
 ISSUE_NO_BUTTONS_CONFIGURED: Final[str] = "no_buttons_configured"
+#: A channel switched through an LED key that sits on a plate without LEDs.
+ISSUE_LED_KEYS_WITHOUT_LEDS: Final[str] = "led_keys_without_leds"
 # Surfaced after Stage-2 scan-all when one or more buttons still have
 # no decoded ``linked_modules``. We can't programmatically distinguish
 # "intentionally unwired (HA automation trigger)" from "residue from a

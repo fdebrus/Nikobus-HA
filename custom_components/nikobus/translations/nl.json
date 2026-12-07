@@ -126,7 +126,11 @@
           "led_off": "LED-uit toets (6-hex busadres, optioneel)",
           "operation_time_up": "Looptijd omhoog (seconden)",
           "operation_time_down": "Looptijd omlaag (seconden)",
-          "end_stop_margin": "Eindaanslagmarge (seconden)"
+          "end_stop_margin": "Eindaanslagmarge (seconden)",
+          "keep_led_keys": "Deze toets toch gebruiken"
+        },
+        "data_description": {
+          "keep_led_keys": "Het type van de drukknop zegt dat hij geen feedback-LED's heeft. Vink dit alleen aan als u weet dat hij ze wel heeft, of als u de druk om een andere reden wilt."
         }
       },
       "upload_nkb": {
@@ -205,7 +209,8 @@
       "invalid_hex_address": "Het LED-adres moet exact 6 hexadecimale tekens bevatten (of leeg zijn).",
       "invalid_scene_state": "Ongeldige status voor dit moduletype ('on'/'off', 'open'/'close'/'stop', of 0-255 voor dimmers).",
       "invalid_scene_channel": "Kanaalnummer valt buiten het bereik van deze module.",
-      "led_key_drives_other_outputs": "Deze toets stuurt ook andere uitgangen aan: ze vanuit Home Assistant indrukken zou die ook schakelen. Gebruik een toets die alleen aan deze uitgang gekoppeld is, of laat het veld leeg."
+      "led_key_drives_other_outputs": "Deze toets stuurt ook andere uitgangen aan: ze vanuit Home Assistant indrukken zou die ook schakelen. Gebruik een toets die alleen aan deze uitgang gekoppeld is, of laat het veld leeg.",
+      "led_key_plate_has_no_leds": "De ingevoerde toets zit op een drukknop die volgens zijn type in de inventaris geen feedback-LED's heeft. De LED van een drukknop volgt de telegrammen van zijn eigen toets: schakelen via deze toets houdt geen LED bij, en kost bij elk commando een lezing, een wachttijd en nog een lezing. Maak het veld leeg om de uitgang rechtstreeks te schrijven, of vink hieronder **Deze toets toch gebruiken** aan en verzend opnieuw."
     }
   },
   "entity": {
@@ -345,6 +350,20 @@
     "module_type_mismatch": {
       "title": "Nikobus-module {description} ({address}) is geen {module_type}",
       "description": "De module beantwoordt zijn statusvraag als een {family}, maar de inventaris slaat hem op als {module_type}. Zijn entiteiten en het decoderen van zijn koppelingen volgen het opgeslagen type en kunnen dus fout zijn. Voer **1. Projectoverzicht laden** uit om de inventaris te verversen; blijft het type fout, corrigeer het dan onder *Een module aanpassen*."
+    },
+    "led_keys_without_leds": {
+      "title": "LED-toetsen op drukknoppen zonder LED's",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "LED-toetsen op drukknoppen zonder LED's verwijderen",
+            "description": "{count} kanaal/kanalen worden geschakeld door een LED-toets in te drukken die op een drukknop zit die volgens zijn type in de inventaris geen feedback-LED's heeft:\n\n{channels}\n\n**Waarom dit telt:** een uitgang wordt via zijn LED-toets geschakeld zodat de LED van de toets Home Assistant volgt. De LED van een drukknop volgt alleen de telegrammen van zijn eigen toets: op een drukknop zonder LED's volgt er niets, en elk commando kost een lezing, een druk, een wachttijd en nog een lezing, met een terugval als de druk wordt gemist.\n\n**Wat te doen:**\n\n1. Druk op **Verzenden** om deze toetsen te verwijderen. Die kanalen worden dan rechtstreeks naar hun module geschreven.\n2. Of laat dit open en controleer een kanaal zelf onder *Configureren → Module aanpassen*: daar kunt u een toets behouden door **Deze toets toch gebruiken** aan te vinken.\n\n**Daarna:** de kanalen schakelen zoals voorheen, iets sneller, en deze herstelling verdwijnt. Heeft een drukknop in deze lijst toch LED's, meld dan zijn type zodat de lijst kan worden verbeterd."
+          }
+        },
+        "abort": {
+          "not_loaded": "De Nikobus-integratie is niet geladen. Laad de integratie opnieuw en probeer het nog eens."
+        }
+      }
     }
   },
   "exceptions": {
