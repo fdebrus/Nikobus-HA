@@ -16,7 +16,7 @@ Two parallel Stores back the integration:
               "model": "<hw model>",
               "channels": [
                   {"description", "entity_type",
-                   "led_on", "led_off",
+                   "led_on", "led_off", "led_keys_kept",
                    "operation_time_up", "operation_time_down",
                    "end_stop_margin"}, ...
               ],

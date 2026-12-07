@@ -990,6 +990,7 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
         channel = channels[idx - 1]
 
         errors: dict[str, str] = {}
+        on_plates_without_leds: list[str] = []
 
         if user_input is not None:
             try:
@@ -1034,6 +1035,11 @@ class NikobusOptionsFlow(config_entries.OptionsFlow):
                 )
                 _set_or_drop(channel, "led_on", led_on)
                 _set_or_drop(channel, "led_off", led_off)
+                # The answer to the hint is kept with the keys it was given for.
+                if on_plates_without_leds:
+                    channel["led_keys_kept"] = True
+                else:
+                    channel.pop("led_keys_kept", None)
 
                 if module_type == "roller_module":
                     up = user_input.get("operation_time_up")

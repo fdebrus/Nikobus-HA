@@ -1897,7 +1897,8 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
                 if not isinstance(channels, list):
                     continue
                 for index, channel in enumerate(channels, start=1):
-                    if not isinstance(channel, dict):
+                    # Kept on purpose in the channel's form: not to be asked again.
+                    if not isinstance(channel, dict) or channel.get("led_keys_kept"):
                         continue
                     for key in sorted({str(k).upper() for k in (channel.get("led_on"), channel.get("led_off")) if k}):
                         if plate := self.led_key_without_led(key, str(address), index):

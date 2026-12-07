@@ -169,8 +169,17 @@ def test_the_form_says_so_once_and_offers_to_keep_the_key() -> None:
         flow.async_step_edit_channel({"entity_type": "default", "led_on": "81548e", "keep_led_keys": True})
     )
     assert result["step_id"] == "edit_module"
-    assert channel["led_on"] == "81548E"
+    assert channel == {"description": "", "led_on": "81548E", "led_keys_kept": True}
     coordinator.refresh_repair_issues.assert_called_once()
+
+
+def test_a_key_kept_on_purpose_is_not_listed_for_repair() -> None:
+    coord, plain_key, _ = _coordinator([{}])
+    channel = coord.module_storage.data["nikobus_module"]["C7C1"]["channels"][0]
+    channel["led_on"] = plain_key
+    assert coord.led_keys_without_leds() == [("C7C1", 1, plain_key, PLAIN)]
+    channel["led_keys_kept"] = True
+    assert coord.led_keys_without_leds() == []
 
 
 @pytest.mark.parametrize("key", [pytest.param("461182", id="a-plate-with-leds-or-unknown"), pytest.param("", id="none")])
