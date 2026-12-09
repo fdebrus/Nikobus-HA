@@ -390,7 +390,9 @@ class NikobusCoverEntity(NikobusEntity, CoverEntity, RestoreEntity):
                 # a new motion started at the wall, which the pending
                 # stop frame would cut short.
                 self._cancel_end_stop()
-            self._movement_source = "nikobus"
+            # A run a scene started is ours to end; one started at the wall ends by its module's run time.
+            started_by_host = self.coordinator.take_host_roller_write(self._address, self._channel)
+            self._movement_source = "ha" if started_by_host else "nikobus"
 
             # Calculate how long the cover has already been moving before HA
             # detected the state change.  The timestamp is set by

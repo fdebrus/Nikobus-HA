@@ -55,6 +55,8 @@ The file lives in `/config` and is loaded at startup; a missing/empty file is fi
 
 Activation sends one command per channel (HA-driven fan-out), touching only the channels you list.
 
+A shutter a scene opens or closes is written directly, and a module keeps such an output on until it is written off: unlike a key's link, the write has no run time. Each shutter's own cover entity therefore ends the run, at the end of that shutter's travel time and end-stop margin, as it does when you open it from its entity. The scene keeps one stop of its own as a backstop, at the longest travel time among its shutters, for an output that has no cover entity.
+
 **Which one?** A scene that already exists in Nikobus → it's a CF, no config needed (import the `.nkb` for its name). A new cross-module grouping that doesn't exist in Nikobus → write it in the JSON file.
 
 > **Upgrading to 3.0.0:** light-scene CFs are now keyed on the address the bus actually emits (the wire form), which both fixes activation and splits a multi-key trigger into one scene per key. As a result a light-scene's `unique_id` (and entity id) **changes on the first discovery after upgrade** — the old `scene.nikobus_cf_…` entity is replaced by one or more new ones. Re-point any automation or dashboard that referenced the old entity. CF *switch/roller* scenes are unaffected.

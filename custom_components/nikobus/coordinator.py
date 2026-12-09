@@ -65,6 +65,7 @@ from .const import (
     DOMAIN,
     FEEDBACK_PORT_ANSWERS_THRESHOLD,
     FEEDBACK_SAFETY_POLL_S,
+    HOST_ROLLER_WRITE_WINDOW,
     ISSUE_FEEDBACK_MODULE_PORT,
     ISSUE_LED_KEYS_WITHOUT_LEDS,
     ISSUE_MODULE_CRC_MISMATCH,
@@ -188,6 +189,8 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
 
         # Lazy cache: (module_address_upper, channel) -> [button records that trigger it]
         self._controlled_by_index: dict[tuple[str, int], list[dict[str, Any]]] | None = None
+        #: Roller outputs a scene has just written, by when: see ``note_host_roller_write``.
+        self._host_roller_writes: dict[tuple[str, int], float] = {}
 
         self.nikobus_actuator: NikobusActuator | None = None
         self.nikobus_listener: NikobusEventListener | None = None
@@ -1537,6 +1540,21 @@ class NikobusDataCoordinator(NikobusDiscoveryMixin, DataUpdateCoordinator[None])
 
     def get_cover_state(self, addr: str, ch: int) -> int:
         return self.get_bytearray_state(addr, ch)
+
+    def note_host_roller_write(self, address: str, channel: int) -> None:
+        """Remember that Home Assistant is about to start a roller output itself.
+
+        A scene writes the output directly. The module keeps it on until
+        it is written off: a set-output has no run time, unlike a key's
+        link. The output's cover entity therefore has to end the run, as
+        it does for one it started, and learns here that the run is ours.
+        """
+        self._host_roller_writes[(address.upper(), int(channel))] = time.monotonic()
+
+    def take_host_roller_write(self, address: str, channel: int) -> bool:
+        """Whether a run now seen starting was started by Home Assistant; asked once per run."""
+        noted = self._host_roller_writes.pop((address.upper(), int(channel)), None)
+        return noted is not None and time.monotonic() - noted < HOST_ROLLER_WRITE_WINDOW
 
     # ------------------------------------------------------------------
     # Stale-inventory management

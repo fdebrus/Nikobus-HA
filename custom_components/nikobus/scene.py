@@ -393,6 +393,9 @@ class NikobusSceneEntity(NikobusEntity, Scene):
                 direction = "up" if byte_val == STATE_OPEN else "down"
                 op_time = self.coordinator.get_cover_operation_time(module_id, chan_num, direction=direction)
 
+                # The output's cover ends the run: a set-output has no run time in the module.
+                self.coordinator.note_host_roller_write(module_id, idx + 1)
+
                 if op_time > 0:
                     module_task = roller_tasks.setdefault(module_id, {"indexes": set(), "delay": 0})
                     module_task["indexes"].add(idx)
@@ -485,7 +488,7 @@ class NikobusSceneEntity(NikobusEntity, Scene):
         if not stopped:
             _LOGGER.debug(
                 "Timed stop for module %s skipped — every commanded roller "
-                "channel was redirected during travel",
+                "channel was stopped or redirected during travel",
                 module_id,
             )
             return
