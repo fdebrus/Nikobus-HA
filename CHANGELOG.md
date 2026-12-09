@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.31.10
+
+- **A scene that moves several shutters stops every one of them.** A scene made under *Manage scenes* writes each roller output directly and stopped them all at once, at the longest travel time among them. Every shutter faster than the slowest was left with its output on: its cover entity, which had not started the run, marked it as stopped when its own travel time was over without sending anything, as is right for a run started at the wall, and the scene's stop then took that mark for a redirection and skipped the output. A module keeps an output written that way on until it is written off, so it stayed on for hours.
+- Each shutter's cover entity now ends a run a scene started, at the end of its own travel time and end-stop margin, as it does for a run started from the entity. The scene's own stop stays as a backstop for an output without a cover entity.
+- Reported from an installation with two roller modules (2026-12-09): after a scene, `8CF5` read `000001000101` and `8B9C` read `010000000000` for three hours, and a `cover.open_cover` on the same entities ended with both at `000000000000`. Checked against the code and by tests; not yet run on a bus.
+- Scenes read from the bus (central functions) are not affected: they send the key's telegram, and the module's own links end the run.
+
 ## 3.31.9
 
 **Requires `nikobus-connect` 0.57.11.**

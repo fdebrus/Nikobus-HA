@@ -22,5 +22,5 @@
     "nikobus-connect>=0.57.11"
   ],
   "single_config_entry": true,
-  "version": "3.31.9"
+  "version": "3.31.10"
 }

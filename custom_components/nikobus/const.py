@@ -317,6 +317,8 @@ BUTTON_TIMER_THRESHOLDS: Final[tuple[int, ...]] = TIMER_THRESHOLDS_S
 # Covers
 # =============================================================================
 DEFAULT_COVER_MOVEMENT_BUFFER: Final[float] = 3.0
+#: How long a roller output written by a scene waits for its cover to see the motor start.
+HOST_ROLLER_WRITE_WINDOW: Final[float] = 10.0
 # Seconds after the estimated arrival at 0/100 before HA releases the
 # relay of a motion it started (per-channel ``end_stop_margin`` override).
 DEFAULT_COVER_END_STOP_MARGIN: Final[float] = 3.0

@@ -145,6 +145,8 @@ def _make_cover(op_up=10.0, op_down=10.0, margin=3.0):
     coord.api.close_cover = AsyncMock()
     coord.api.stop_cover = AsyncMock()
     coord.set_bytearray_state = MagicMock()
+    # No scene wrote this output: a run seen starting was started at the wall.
+    coord.take_host_roller_write = MagicMock(return_value=False)
     ent = NikobusCoverEntity(
         coord, "9105", 1, "Shutter 1", "Roller module", "05-001", op_up, op_down, margin
     )
