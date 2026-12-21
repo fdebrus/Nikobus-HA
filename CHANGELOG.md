@@ -5,7 +5,8 @@
 **Requires `nikobus-connect` 0.57.12.**
 
 - **A module whose address has `FF` as its high byte is found by *1. Load Project Overview*.** The inventory dropped such a record as "deleted or empty", on the strength of the addresses seen until then, and the module got no device and no entities. A module's address is any sixteen-bit value (#598: a compact dim controller 05-008-02 at `FFD9`, in the PC-Link's registry and working; its record is built like that of the dimmer next to it, while an empty slot in the same registry holds `FF` in every address byte). Fixed in the library: a module record is empty only at `FFFF`.
-- **If one of your modules was missing, run *1. Load Project Overview* and then *2. Load Existing Installation* again** after updating. One record on one install so far: that the module's links are then read and its outputs switch has not been seen yet.
+- **If one of your modules was missing, run *1. Load Project Overview* and then *2. Load Existing Installation* again** after updating, then name its outputs under *Configure → Customize a module* (or import the names from a `.nkb` file). The outputs of a module that is new to the integration are placeholders until they have a name, and a module with no named output has no device and no entities.
+- On the reporting installation with 3.31.11 (2026-12-21) the module is inventoried, answers the presence probe, has its 20 link records read and is polled like the other dimmers. That its outputs switch has not been seen yet.
 
 ## 3.31.10
 
