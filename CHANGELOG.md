@@ -1,10 +1,17 @@
 # Changelog
 
+## 3.31.11
+
+**Requires `nikobus-connect` 0.57.12.**
+
+- **A module whose address has `FF` as its high byte is found by *1. Load Project Overview*.** The inventory dropped such a record as "deleted or empty", on the strength of the addresses seen until then, and the module got no device and no entities. A module's address is any sixteen-bit value (#598: a compact dim controller 05-008-02 at `FFD9`, in the PC-Link's registry and working; its record is built like that of the dimmer next to it, while an empty slot in the same registry holds `FF` in every address byte). Fixed in the library: a module record is empty only at `FFFF`.
+- **If one of your modules was missing, run *1. Load Project Overview* and then *2. Load Existing Installation* again** after updating. One record on one install so far: that the module's links are then read and its outputs switch has not been seen yet.
+
 ## 3.31.10
 
 - **A scene that moves several shutters stops every one of them.** A scene made under *Manage scenes* writes each roller output directly and stopped them all at once, at the longest travel time among them. Every shutter faster than the slowest was left with its output on: its cover entity, which had not started the run, marked it as stopped when its own travel time was over without sending anything, as is right for a run started at the wall, and the scene's stop then took that mark for a redirection and skipped the output. A module keeps an output written that way on until it is written off, so it stayed on for hours.
 - Each shutter's cover entity now ends a run a scene started, at the end of its own travel time and end-stop margin, as it does for a run started from the entity. The scene's own stop stays as a backstop for an output without a cover entity.
-- Reported from an installation with two roller modules (2026-12-09): after a scene, `8CF5` read `000001000101` and `8B9C` read `010000000000` for three hours, and a `cover.open_cover` on the same entities ended with both at `000000000000`. Checked against the code and by tests; not yet run on a bus.
+- Reported from an installation with two roller modules (2026-12-09): after a scene, `8CF5` read `000001000101` and `8B9C` read `010000000000` for three hours, and a `cover.open_cover` on the same entities ended with both at `000000000000`. Confirmed on that installation with 3.31.10, both directions (2026-12-09 and 2026-12-10): the faster shutters released by their own cover, the slowest of each scene by the scene's stop, and both modules at `000000000000` afterwards.
 - Scenes read from the bus (central functions) are not affected: they send the key's telegram, and the module's own links end the run.
 
 ## 3.31.9
