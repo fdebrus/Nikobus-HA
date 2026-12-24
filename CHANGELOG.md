@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.31.12
+
+**Requires `nikobus-connect` 0.57.13.**
+
+- **The inputs of a Modular Interface (05-206) are at the right addresses on every unit.** They were created at an address computed with a fixed high byte, right for the one unit seen until now (#485) and wrong for others. On a 05-206 at `5278` a contact fired `nikobus_button_pressed` with no module and channel, the modules it drives were not read (four shutters opened by a contact stayed "closed"), and the links of its inputs were dropped by *2. Load Existing Installation* (#601, 2026-12-24).
+- The PC-Link holds the module's address with a third byte; the library now reads it. On the reporting installation that gives `19527x`, which matches the frames captured for inputs 2 to 6 and the link records for inputs 2 and 5 in two roller modules. Input 1 is not wired there and follows from the same computation.
+- **If you have a 05-206, run *1. Load Project Overview* and then *2. Load Existing Installation* again** after updating. Where the inputs move, their entities and devices move with them and keep their names, areas and automations. An installation whose inputs were already right (#485) sees no change.
+
 ## 3.31.11
 
 **Requires `nikobus-connect` 0.57.12.**
