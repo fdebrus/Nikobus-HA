@@ -52,7 +52,11 @@ from .nkbsnapshot import (
     snapshot_entity,
     unique_id_index,
 )
-from .router import enabled_button_classes, legacy_unique_id_replacement
+from .router import (
+    enabled_button_classes,
+    input_latch_switch_unique_id,
+    legacy_unique_id_replacement,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -557,6 +561,78 @@ def _rekey_moved_plate_keys(
     return moved
 
 
+def _rekey_moved_interface_inputs(
+    hass: HomeAssistant, buttons: Mapping[str, Any]
+) -> int:
+    """Move the entities and devices of Modular Interface inputs whose address changed.
+
+    Library 0.57.13 stores the inputs of a 05-206 at the module's own
+    24-bit address instead of a fixed high byte (#601). Their press
+    entities are keyed by bus address, their latch switch and device by
+    the input's address: without this the platforms would create new
+    ones and the orphan cleanup delete the old ones with their names,
+    areas and automations.
+
+    Run before the platforms. Nothing moves while the store still holds
+    the old addresses; an address the store holds now is never touched;
+    a taken new id is left alone. Returns the number moved.
+    """
+    from nikobus_connect.discovery.store import moved_interface_inputs
+
+    moved_inputs = moved_interface_inputs(buttons)
+    if not moved_inputs:
+        return 0
+    current_bus = {
+        str(op.get("bus_address") or "").upper()
+        for phys in buttons.values()
+        if isinstance(phys, Mapping)
+        for op in (phys.get("operation_points") or {}).values()
+        if isinstance(op, Mapping)
+    }
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    moved = 0
+
+    def _move_entity(domain: str, old_id: str, new_id: str) -> None:
+        nonlocal moved
+        entity_id = ent_reg.async_get_entity_id(domain, DOMAIN, old_id)
+        if entity_id is None:
+            return
+        if ent_reg.async_get_entity_id(domain, DOMAIN, new_id) is not None:
+            return
+        ent_reg.async_update_entity(entity_id, new_unique_id=new_id)
+        moved += 1
+
+    for item in moved_inputs:
+        if item.old_physical in buttons:
+            continue
+        for old_bus, new_bus in item.bus_addresses.items():
+            if old_bus in current_bus:
+                continue
+            for domain, prefix in _PRESS_ENTITY_IDS:
+                _move_entity(domain, prefix + old_bus, prefix + new_bus)
+        _move_entity(
+            "switch",
+            input_latch_switch_unique_id(item.old_physical),
+            input_latch_switch_unique_id(item.new_physical),
+        )
+        device = dev_reg.async_get_device(identifiers={(DOMAIN, item.old_physical)})
+        if device is not None and dev_reg.async_get_device(
+            identifiers={(DOMAIN, item.new_physical)}
+        ) is None:
+            dev_reg.async_update_device(
+                device.id, new_identifiers={(DOMAIN, item.new_physical)}
+            )
+            moved += 1
+    if moved:
+        _LOGGER.info(
+            "Moved %d Nikobus entities and devices of Modular Interface inputs "
+            "to their current addresses; they keep their names and areas",
+            moved,
+        )
+    return moved
+
+
 def _warn_led_keys_driving_other_outputs(coordinator: NikobusDataCoordinator) -> None:
     """Log every LED key that would switch more than its own channel.
 
@@ -714,6 +790,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: NikobusConfigEntry) -> b
         # registry entries.
         _rekey_moved_plate_keys(
             hass, entry, coordinator.dict_button_data.get("nikobus_button", {})
+        )
+        _rekey_moved_interface_inputs(
+            hass, coordinator.dict_button_data.get("nikobus_button", {})
         )
 
         # 3. Forward setup to platforms FIRST
