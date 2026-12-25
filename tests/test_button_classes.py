@@ -254,8 +254,11 @@ class TestSnapshot(unittest.TestCase):
     def test_restore_puts_the_device_name_and_area_back(self):
         self.store["0D1C80"][DEVICE_SNAPSHOT_KEY] = {"name_by_user": "Canapé", "area_id": "salon"}
         dev_reg = MagicMock()
-        dev_reg.async_get_device.return_value = MagicMock(id="D1")
-        self.assertEqual(restore_devices(dev_reg, self.store, frozenset({BUTTON_CLASS_WALL_BUTTONS})), 1)
+        dev_reg.async_get_device_by_identifier.return_value = MagicMock(id="D1")
+        self.assertEqual(
+            restore_devices(dev_reg, "entry-1", self.store, frozenset({BUTTON_CLASS_WALL_BUTTONS})), 1
+        )
+        dev_reg.async_get_device_by_identifier.assert_called_once_with(("nikobus", "0D1C80"), "entry-1")
         dev_reg.async_update_device.assert_called_once_with("D1", name_by_user="Canapé", area_id="salon")
         self.assertNotIn(DEVICE_SNAPSHOT_KEY, self.store["0D1C80"])
 

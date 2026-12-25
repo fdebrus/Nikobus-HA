@@ -22,6 +22,7 @@ from nikobus_connect.discovery.protocol import convert_nikobus_address
 
 from custom_components.nikobus import _rekey_moved_interface_inputs
 
+ENTRY_ID = "entry-1"
 INTERFACE_5278 = "2E6F8404000000370000007852190022000000845A1E"
 INTERFACE_5278_NO_HIGH_BYTE = "2E6F8404000000370000007852000022000000845A1E"
 
@@ -56,17 +57,16 @@ def _run(
     ent_reg.async_get_entity_id = lambda domain, platform, unique_id: entities.get((domain, unique_id))
     dev_reg = MagicMock()
 
-    def _device(identifiers: set[tuple[str, str]]) -> SimpleNamespace | None:
-        (_, address), = identifiers
-        device_id = devices.get(address)
+    def _device(identifier: tuple[str, str], config_entry_id: str) -> SimpleNamespace | None:
+        device_id = devices.get(identifier[1]) if config_entry_id == ENTRY_ID else None
         return SimpleNamespace(id=device_id) if device_id else None
 
-    dev_reg.async_get_device = _device
+    dev_reg.async_get_device_by_identifier = _device
     with (
         patch("custom_components.nikobus.er.async_get", return_value=ent_reg),
         patch("custom_components.nikobus.dr.async_get", return_value=dev_reg),
     ):
-        moved = _rekey_moved_interface_inputs(MagicMock(), store)
+        moved = _rekey_moved_interface_inputs(MagicMock(), SimpleNamespace(entry_id=ENTRY_ID), store)
     return (
         moved,
         sorted(c.args + tuple(sorted(c.kwargs.items())) for c in ent_reg.async_update_entity.call_args_list),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.31.13
+
+- **An audio trigger that also drives other modules no longer gives those modules a media player.** The address of an audio trigger (a "Zone 3 On", say) can be linked in switch, dimmer or roller modules too. Each of those links was read as a zone of that module, so every such module got a media player of its own. Only the trigger's own Audio Distribution module counts now (#601: five extra "Zone 3" players on five output modules, next to the four real zones of `8334`). Not run on that installation yet; the reporter's own check of the changed condition against his store gave the four real zones.
+- **No more deprecation warning for `device_registry.async_get_device`** (Home Assistant 2026.12, removal announced for 2027.8). The three lookups, two of them added in 3.31.12, use `async_get_device_by_identifier`, which exists from Home Assistant 2026.8.0, this integration's minimum.
+
 ## 3.31.12
 
 **Requires `nikobus-connect` 0.57.13.**
@@ -7,6 +12,7 @@
 - **The inputs of a Modular Interface (05-206) are at the right addresses on every unit.** They were created at an address computed with a fixed high byte, right for the one unit seen until now (#485) and wrong for others. On a 05-206 at `5278` a contact fired `nikobus_button_pressed` with no module and channel, the modules it drives were not read (four shutters opened by a contact stayed "closed"), and the links of its inputs were dropped by *2. Load Existing Installation* (#601, 2026-12-24).
 - The PC-Link holds the module's address with a third byte; the library now reads it. On the reporting installation that gives `19527x`, which matches the frames captured for inputs 2 to 6 and the link records for inputs 2 and 5 in two roller modules. Input 1 is not wired there and follows from the same computation.
 - **If you have a 05-206, run *1. Load Project Overview* and then *2. Load Existing Installation* again** after updating. Where the inputs move, their entities and devices move with them and keep their names, areas and automations. An installation whose inputs were already right (#485) sees no change.
+- Confirmed on the reporting installation with 3.31.12 (2026-12-25): the six inputs moved to `19527x` and their entities kept their names, the stores hold 40 and 28 link records for `4F91` and `7B05`, and a contact on inputs 5 and 2 fires the event with its module and channel and the covers follow within 1 to 2 seconds.
 
 ## 3.31.11
 
