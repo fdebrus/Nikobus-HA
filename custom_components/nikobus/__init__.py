@@ -562,7 +562,7 @@ def _rekey_moved_plate_keys(
 
 
 def _rekey_moved_interface_inputs(
-    hass: HomeAssistant, buttons: Mapping[str, Any]
+    hass: HomeAssistant, entry: NikobusConfigEntry, buttons: Mapping[str, Any]
 ) -> int:
     """Move the entities and devices of Modular Interface inputs whose address changed.
 
@@ -616,9 +616,11 @@ def _rekey_moved_interface_inputs(
             input_latch_switch_unique_id(item.old_physical),
             input_latch_switch_unique_id(item.new_physical),
         )
-        device = dev_reg.async_get_device(identifiers={(DOMAIN, item.old_physical)})
-        if device is not None and dev_reg.async_get_device(
-            identifiers={(DOMAIN, item.new_physical)}
+        device = dev_reg.async_get_device_by_identifier(
+            (DOMAIN, item.old_physical), entry.entry_id
+        )
+        if device is not None and dev_reg.async_get_device_by_identifier(
+            (DOMAIN, item.new_physical), entry.entry_id
         ) is None:
             dev_reg.async_update_device(
                 device.id, new_identifiers={(DOMAIN, item.new_physical)}
@@ -792,7 +794,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NikobusConfigEntry) -> b
             hass, entry, coordinator.dict_button_data.get("nikobus_button", {})
         )
         _rekey_moved_interface_inputs(
-            hass, coordinator.dict_button_data.get("nikobus_button", {})
+            hass, entry, coordinator.dict_button_data.get("nikobus_button", {})
         )
 
         # 3. Forward setup to platforms FIRST
@@ -980,7 +982,7 @@ async def _async_restore_button_customisations(
         return
     classes = enabled_button_classes(entry.options)
     restored = restore_entities(ent_reg, buttons, classes) + restore_devices(
-        dev_reg, buttons, classes
+        dev_reg, entry.entry_id, buttons, classes
     )
     if restored:
         await coordinator.button_storage.async_save()

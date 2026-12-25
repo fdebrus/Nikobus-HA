@@ -460,13 +460,22 @@ def audio_zones(buttons: Mapping[str, Any] | None) -> dict[tuple[str, int], dict
                 # drive several zones carries one output per zone, and
                 # the entry-level fields hold only the last of them. A
                 # trigger entry whose link carries no audio outputs (an
-                # older store) counts once, from the entry's own fields.
+                # older store) counts once, from the entry's own fields,
+                # and only for the trigger's own audio module: its
+                # address may also drive outputs of other modules, which
+                # are no zones (#601, five phantom players).
                 records = [
                     (output.get("audio_function"), output.get("audio_zone"))
                     for output in link.get("outputs") or []
                     if isinstance(output, dict) and output.get("audio_function")
                 ]
-                if not records and op_key == "AUD" and entry.get("audio_function"):
+                own_module = str(entry.get("audio_module_address") or "").upper()
+                if (
+                    not records
+                    and op_key == "AUD"
+                    and entry.get("audio_function")
+                    and own_module in ("", module)
+                ):
                     records = [(entry.get("audio_function"), entry.get("audio_zone"))]
                 for function, zone in records:
                     zones.setdefault((module, int(zone or 0)), {})[str(function)] = bus_address

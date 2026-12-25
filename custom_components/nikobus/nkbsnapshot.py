@@ -156,7 +156,10 @@ def restore_entities(
 
 
 def restore_devices(
-    device_registry: Any, buttons: Mapping[str, Any] | None, classes: frozenset[str]
+    device_registry: Any,
+    entry_id: str,
+    buttons: Mapping[str, Any] | None,
+    classes: frozenset[str],
 ) -> int:
     """Put saved names and areas back on plate devices that exist again."""
     restored = 0
@@ -165,7 +168,9 @@ def restore_devices(
             continue
         if not (entry_button_classes(phys) & classes):
             continue
-        device = device_registry.async_get_device(identifiers={(DOMAIN, str(physical_addr))})
+        device = device_registry.async_get_device_by_identifier(
+            (DOMAIN, str(physical_addr)), entry_id
+        )
         if device is None:
             continue
         snapshot = phys.get(DEVICE_SNAPSHOT_KEY)
